@@ -240,7 +240,9 @@ app.get('/feed', (c) =>
 
 ## 追加のレスポンスヘッダー
 
-`serveFeed` を自分でラップしなくて済むように、省略可能なヘッダーを 2 つ用意しています。どちらも既定では送りません。
+フィードに `language` が設定されている場合、`serveFeed` はその値を `Content-Language` ヘッダーとしても送ります。`304` レスポンスでも同様です。`contentLanguage` オプションで値を上書きでき、`contentLanguage: false` でヘッダーを送りません。値は BCP 47 言語タグでなければならず、それ以外は例外を投げるので、ヘッダーが分割されることはありません。後述の `etagFrom` ショートサーキットではフィードがまだ解決されていないため、明示的な `contentLanguage` 文字列だけが送られます。
+
+`serveFeed` を自分でラップしなくて済むように、省略可能なヘッダーをもう 2 つ用意しています。どちらも既定では送りません。
 
 - `robots` は `X-Robots-Tag` を送ります。`robots: 'noindex'` を指定すると、フィードは検索結果に出なくなり、リーダーからは引き続き取得できます。
 - `contentDisposition` は `Content-Disposition` を送ります。`{ filename: 'feed.xml' }` なら `inline; filename="feed.xml"` になります。`type: 'attachment'` を追加すると、ブラウザーで表示せずダウンロードさせます。文字列を渡した場合は、そのまま送ります。ファイル名が ASCII 以外なら、RFC 8187 の `filename*` も付きます。どちらの値も制御文字を含むと例外を投げるので、ユーザー入力から作った値でヘッダーが分割されることはありません。
@@ -413,6 +415,7 @@ new Feed({ title: 'Blog', link: 'https://example.com/', absolutizeContent: true 
 | `jsonFeedVersion` | `JsonFeedVersion` | `'1.1'` | 出力する JSON Feed のバージョン |
 | `xmlVersion` | `XmlVersion` | `'1.0'` | XML 宣言のバージョン。Atom と RSS 0.90 では `'1.1'` を拒否する (仕様が XML 1.0 を要求するため) |
 | `suppressDeprecationWarnings` | `boolean` | `false` | 非推奨バージョンの警告を出さない |
+| `contentLanguage` | `string \| false` | フィードの `language` | `Content-Language` ヘッダー。文字列でフィードの言語を上書きし、`false` で送らない |
 
 ## フィードのバージョン
 

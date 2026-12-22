@@ -897,3 +897,81 @@ describe('robots and contentDisposition options', () => {
     expect(res.headers.get('x-robots-tag')).toBe('noindex')
   })
 })
+
+describe('Content-Language header', () => {
+  const appWith = (
+    feedLanguage: string | undefined,
+    options: Parameters<typeof serveFeed>[2] = {},
+  ) => {
+    const a = new Hono()
+    a.get('/feed', (c) =>
+      serveFeed(
+        c,
+        new Feed({
+          title: 't',
+          link: 'https://example.com/',
+          author: { name: 'otnc' },
+          language: feedLanguage,
+        }).addItem({
+          title: 'a',
+          link: 'https://example.com/1',
+          description: 'summary',
+          published: new Date('2026-06-29T00:00:00Z'),
+        }),
+        options,
+      ),
+    )
+    return a
+  }
+
+  it.each(['rss', 'atom', 'json'] as const)('sends the feed language for %s', async (format) => {
+    const res = await appWith('fr-CA', { format }).request('https://example.com/feed')
+    expect(res.status).toBe(200)
+    expect(res.headers.get('content-language')).toBe('fr-CA')
+  })
+
+  it('omits the header when the feed has no language', async () => {
+    const res = await appWith(undefined).request('https://example.com/feed')
+    expect(res.headers.get('content-language')).toBeNull()
+  })
+
+  it('keeps the header on a 304', async () => {
+    const app = appWith('ja')
+    const first = await app.request('https://example.com/feed')
+    const res = await app.request('https://example.com/feed', {
+      headers: { 'If-None-Match': first.headers.get('etag') ?? '' },
+    })
+    expect(res.status).toBe(304)
+    expect(res.headers.get('content-language')).toBe('ja')
+  })
+
+  it('lets contentLanguage override the feed language, or opt out with false', async () => {
+    const overridden = await appWith('en', { contentLanguage: 'es' }).request(
+      'https://example.com/feed',
+    )
+    expect(overridden.headers.get('content-language')).toBe('es')
+    const optedOut = await appWith('en', { contentLanguage: false }).request(
+      'https://example.com/feed',
+    )
+    expect(optedOut.headers.get('content-language')).toBeNull()
+  })
+
+  it('rejects values that are not language tags instead of splitting the header', () => {
+    expect(() => extraHeaders({}, 'en\r\nSet-Cookie: a=b')).toThrow(TypeError)
+    expect(() => extraHeaders({ contentLanguage: 'en, fr' })).toThrow(TypeError)
+    expect(() => extraHeaders({ contentLanguage: 'en US' })).toThrow(TypeError)
+    expect(() => extraHeaders({}, 'en_US')).toThrow(TypeError)
+  })
+
+  it('sends an explicit contentLanguage on the etagFrom 304 short-circuit', async () => {
+    const a = new Hono()
+    a.get('/feed', (c) =>
+      serveFeed(c, () => buildFeed(), { etagFrom: () => 'rev-1', contentLanguage: 'de' }),
+    )
+    const res = await a.request('https://example.com/feed', {
+      headers: { 'If-None-Match': 'W/"rev-1"' },
+    })
+    expect(res.status).toBe(304)
+    expect(res.headers.get('content-language')).toBe('de')
+  })
+})

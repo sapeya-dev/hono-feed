@@ -309,7 +309,7 @@ function finishServeFeed(
 
   return respond(c, body, {
     link: webSubLinkHeader(resolved.options.hub, feedUrl, base),
-    extraHeaders: extraHeaders(options),
+    extraHeaders: extraHeaders(options, resolved.options.language),
     contentType: CONTENT_TYPE[format],
     cacheControl,
     etag,

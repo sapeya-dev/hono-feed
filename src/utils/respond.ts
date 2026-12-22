@@ -30,11 +30,33 @@ export function contentDispositionValue(value: string | ContentDispositionOption
   return parts.join('; ')
 }
 
-/** Headers contributed by the `robots` and `contentDisposition` serve options. */
-export function extraHeaders(options: {
-  robots?: string
-  contentDisposition?: string | ContentDispositionOptions
-}): Record<string, string> {
+// A BCP 47 language tag, loosely: subtags of 1-8 alphanumerics joined by hyphens. Enough to keep whitespace, commas and control characters (header splitting) out without rejecting grandfathered or private-use tags.
+const LANGUAGE_TAG = /^[A-Za-z]{1,8}(?:-[A-Za-z0-9]{1,8})*$/
+
+/**
+ * `Content-Language` value: the `contentLanguage` serve option when set (`false` opts out), otherwise the feed's own `language`. Undefined when neither is known. Throws `TypeError` on a value that is not a language tag, so a malformed value can never split or corrupt the headers.
+ */
+export function contentLanguageValue(
+  option: string | false | undefined,
+  feedLanguage: string | undefined,
+): string | undefined {
+  const value = option === undefined ? feedLanguage : option
+  if (!value) return undefined
+  if (!LANGUAGE_TAG.test(value)) {
+    throw new TypeError(`hono-feed: invalid language tag "${value}" for Content-Language`)
+  }
+  return value
+}
+
+/** Headers contributed by the `robots`, `contentDisposition` and `contentLanguage` serve options. `feedLanguage` is the feed's own `language`, used for `Content-Language` unless the option overrides or opts out; the `etagFrom` short-circuit passes none, since the feed is not resolved yet. */
+export function extraHeaders(
+  options: {
+    robots?: string
+    contentDisposition?: string | ContentDispositionOptions
+    contentLanguage?: string | false
+  },
+  feedLanguage?: string,
+): Record<string, string> {
   const headers: Record<string, string> = {}
   if (options.robots) {
     assertHeaderSafe('robots', options.robots)
@@ -43,6 +65,8 @@ export function extraHeaders(options: {
   if (options.contentDisposition) {
     headers['Content-Disposition'] = contentDispositionValue(options.contentDisposition)
   }
+  const contentLanguage = contentLanguageValue(options.contentLanguage, feedLanguage)
+  if (contentLanguage) headers['Content-Language'] = contentLanguage
   return headers
 }
 

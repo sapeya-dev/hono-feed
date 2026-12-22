@@ -240,7 +240,9 @@ Prefer the object when its fields cover what you need, since it can't misspell a
 
 ## Extra response headers
 
-Two optional headers cover cases that would otherwise need a wrapper around `serveFeed`. Neither is sent by default:
+When the feed sets `language`, `serveFeed` also sends it as the `Content-Language` header, on `304` responses too. The `contentLanguage` option overrides that value, and `contentLanguage: false` omits the header. The value must be a BCP 47 language tag; anything else throws, so it can't split the header. On the `etagFrom` short-circuit (below) the feed is not resolved yet, so only an explicit `contentLanguage` string is sent there.
+
+Two more optional headers cover cases that would otherwise need a wrapper around `serveFeed`. Neither is sent by default:
 
 - `robots` sends `X-Robots-Tag`. `robots: 'noindex'` keeps the feed out of search results, while readers can still fetch it.
 - `contentDisposition` sends `Content-Disposition`. Pass `{ filename: 'feed.xml' }` for `inline; filename="feed.xml"`, add `type: 'attachment'` to make browsers download the feed instead of rendering it, or pass a raw string to send it as-is. A non-ASCII filename also gets an RFC 8187 `filename*`. Control characters in either value throw, so a value taken from user input can't split the header.
@@ -413,6 +415,7 @@ All options for `serveFeed(c, input, options?)`:
 | `jsonFeedVersion` | `JsonFeedVersion` | `'1.1'` | Which JSON Feed version to emit |
 | `xmlVersion` | `XmlVersion` | `'1.0'` | XML declaration version. `'1.1'` is rejected for Atom and RSS 0.90 (their specs require XML 1.0) |
 | `suppressDeprecationWarnings` | `boolean` | `false` | Mute warnings for deprecated versions |
+| `contentLanguage` | `string \| false` | feed `language` | `Content-Language` header: a string overrides the feed language, `false` omits it |
 
 ## Feed versions
 

@@ -562,6 +562,10 @@ export interface ServeFeedOptions {
    * `Content-Disposition` header. A raw string is sent as-is; `{ filename }` builds `inline; filename="…"` (non-ASCII names also get an RFC 8187 `filename*`), or `attachment` with `type: 'attachment'` to make browsers download the feed instead of rendering it. Omitted by default.
    */
   contentDisposition?: string | ContentDispositionOptions
+  /**
+   * `Content-Language` header. By default it carries the feed's `language` (omitted when the feed has none), on `304` responses too. A string overrides that value; `false` omits the header. The value must be a BCP 47 language tag — anything else throws `TypeError`, so it can't split the header. On the `etagFrom` short-circuit the feed is not resolved yet, so only an explicit string is sent there.
+   */
+  contentLanguage?: string | false
   /** Pretty-print the output. Default false. */
   pretty?: boolean
   /**
